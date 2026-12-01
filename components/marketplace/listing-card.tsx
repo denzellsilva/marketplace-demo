@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Heart, MapPin } from "lucide-react";
 import { formatPrice } from "@/lib/marketplace/format";
 import type { Listing } from "@/lib/marketplace/types";
@@ -5,52 +6,66 @@ import type { Listing } from "@/lib/marketplace/types";
 type ListingCardProps = {
   listing: Listing;
   saved: boolean;
-  onSave: (id: number) => void;
-  onOpen: (listing: Listing) => void;
+  viewMode: "grid" | "list";
+  onSave: (id: string) => void;
 };
 
 export function ListingCard({
   listing,
   saved,
+  viewMode,
   onSave,
-  onOpen,
 }: ListingCardProps) {
+  const isList = viewMode === "list";
+
   return (
-    <article className="group min-w-0">
-      <button
-        className="relative block aspect-square w-full overflow-hidden rounded-[22px] border border-[#26323d]/20 bg-[#dce4e9] text-left shadow-[0_1px_2px_rgba(28,38,47,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-[#26323d]/40 hover:shadow-[0_8px_24px_rgba(28,38,47,0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#238ce6]"
-        onClick={() => onOpen(listing)}
+    <article
+      className={`group min-w-0 ${
+        isList
+          ? "flex gap-4 rounded-2xl border border-[#d9dfe3] bg-white/55 p-3"
+          : ""
+      }`}
+    >
+      <Link
+        href={`/listing/${listing.id}`}
+        className={`relative block shrink-0 overflow-hidden border border-[#26323d]/20 bg-[#dce4e9] text-left shadow-[0_1px_2px_rgba(28,38,47,0.05)] transition duration-200 hover:-translate-y-0.5 hover:border-[#26323d]/40 hover:shadow-[0_8px_24px_rgba(28,38,47,0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#238ce6] ${
+          isList
+            ? "aspect-square w-28 rounded-xl sm:w-36"
+            : "aspect-square w-full rounded-[22px]"
+        }`}
         style={{
-          backgroundImage: `url("${listing.image}")`,
+          backgroundImage: `url("${listing.image_url}")`,
           backgroundPosition: "center",
           backgroundSize: "cover",
         }}
         aria-label={`View ${listing.title}`}
       >
-        <span className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-black/5 opacity-70 transition-opacity group-hover:opacity-100" />
-        {listing.badge && (
-          <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-bold text-[#283542] shadow-sm backdrop-blur">
-            {listing.badge}
-          </span>
-        )}
-      </button>
-      <div className="flex items-start justify-between gap-2 px-1 pt-3">
-        <button
-          className="min-w-0 text-left"
-          onClick={() => onOpen(listing)}
-          aria-label={`View ${listing.title}`}
-        >
+      </Link>
+      <div
+        className={`flex min-w-0 flex-1 items-start justify-between gap-2 ${
+          isList ? "py-1" : "px-1 pt-3"
+        }`}
+      >
+        <div className="min-w-0">
           <p className="truncate text-[19px] font-semibold leading-6 tracking-[-0.04em] text-[#202832]">
             {formatPrice(listing.price)}
           </p>
-          <p className="mt-1 truncate text-[13px] font-medium text-[#515d68]">
+          <Link
+            href={`/listing/${listing.id}`}
+            className="mt-1 block truncate text-[13px] font-medium text-[#515d68] hover:text-[#1679c9]"
+          >
             {listing.title}
-          </p>
+          </Link>
           <p className="mt-1 flex items-center gap-1 truncate text-[12px] text-[#77818a]">
             <MapPin className="size-3 shrink-0" strokeWidth={2} />
             {listing.location}
           </p>
-        </button>
+          {isList && (
+            <p className="mt-2 line-clamp-2 text-[12px] leading-5 text-[#77818a]">
+              {listing.description}
+            </p>
+          )}
+        </div>
         <button
           className={`mt-0.5 grid size-8 shrink-0 place-items-center rounded-full transition hover:bg-white/75 ${
             saved ? "text-[#e85b68]" : "text-[#75808a] hover:text-[#e85b68]"

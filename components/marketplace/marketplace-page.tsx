@@ -3,16 +3,12 @@
 import { useState } from "react";
 import { CategoryNavigation } from "@/components/marketplace/category-navigation";
 import { CreateListingDialog } from "@/components/marketplace/create-listing-dialog";
-import { ListingDetailDialog } from "@/components/marketplace/listing-detail-dialog";
 import { ListingGrid } from "@/components/marketplace/listing-grid";
 import { MarketplaceHeader } from "@/components/marketplace/marketplace-header";
 import { MarketplaceSidebar } from "@/components/marketplace/marketplace-sidebar";
 import { useMarketplace } from "@/hooks/use-marketplace";
-import type { Listing } from "@/lib/marketplace/types";
-
 export function MarketplacePage() {
   const marketplace = useMarketplace();
-  const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -21,10 +17,6 @@ export function MarketplacePage() {
     : marketplace.activeCategory === "All categories"
       ? "Today’s picks"
       : marketplace.activeCategory;
-
-  function openListing(listing: Listing) {
-    setSelectedListing(listing);
-  }
 
   return (
     <main className="min-h-screen bg-[#e8ebee] p-2.5 text-[#222832] sm:p-4">
@@ -53,9 +45,13 @@ export function MarketplacePage() {
               title={heading}
               showSavedOnly={marketplace.showSavedOnly}
               sortOrder={marketplace.sortOrder}
+              viewMode={marketplace.viewMode}
+              isLoading={marketplace.isLoading}
+              errorMessage={marketplace.errorMessage}
               onSort={marketplace.cycleSortOrder}
+              onViewMode={marketplace.setViewMode}
+              onRetry={() => void marketplace.refreshListings()}
               onSave={marketplace.toggleSaved}
-              onOpen={openListing}
               onResetFilters={marketplace.resetFilters}
             >
               <CategoryNavigation
@@ -80,11 +76,6 @@ export function MarketplacePage() {
         </div>
       </div>
 
-      <ListingDetailDialog
-        key={selectedListing?.id ?? "closed"}
-        listing={selectedListing}
-        onClose={() => setSelectedListing(null)}
-      />
       <CreateListingDialog
         open={createDialogOpen}
         onClose={() => setCreateDialogOpen(false)}
