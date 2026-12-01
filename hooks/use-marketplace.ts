@@ -1,16 +1,64 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { initialListings } from "@/lib/marketplace/data";
-import type { Listing, ListingDraft, SortOrder } from "@/lib/marketplace/types";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  createListing as saveListing,
+  fetchListings,
+} from "@/lib/marketplace/service";
+import type {
+  Listing,
+  ListingDraft,
+  SortOrder,
+  ViewMode,
+} from "@/lib/marketplace/types";
 
 export function useMarketplace() {
   const [activeCategory, setActiveCategory] = useState("All categories");
   const [search, setSearch] = useState("");
-  const [savedIds, setSavedIds] = useState<number[]>([]);
+  const [savedIds, setSavedIds] = useState<string[]>([]);
   const [showSavedOnly, setShowSavedOnly] = useState(false);
   const [sortOrder, setSortOrder] = useState<SortOrder>("recommended");
-  const [listings, setListings] = useState(initialListings);
+  const [viewMode, setViewMode] = useState<ViewMode>("grid");
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  const refreshListings = useCallback(async () => {
+    setIsLoading(true);
+    setErrorMessage("");
+    try {
+      setListings(await fetchListings());
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : "Could not load listings.",
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    fetchListings()
+      .then((items) => {
+        if (active) setListings(items);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setErrorMessage(
+            error instanceof Error ? error.message : "Could not load listings.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const visibleListings = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -20,7 +68,7 @@ export function useMarketplace() {
         listing.category === activeCategory;
       const matchesSearch =
         !query ||
-        `${listing.title} ${listing.category} ${listing.location}`
+        `${listing.title} ${listing.description} ${listing.category} ${listing.seller_email}`
           .toLowerCase()
           .includes(query);
       const matchesSaved = !showSavedOnly || savedIds.includes(listing.id);
@@ -41,7 +89,7 @@ export function useMarketplace() {
     setShowSavedOnly(false);
   }
 
-  function toggleSaved(id: number) {
+  function toggleSaved(id: string) {
     setSavedIds((current) =>
       current.includes(id)
         ? current.filter((savedId) => savedId !== id)
@@ -64,18 +112,13 @@ export function useMarketplace() {
     );
   }
 
-  function addListing(draft: ListingDraft) {
-    const listing: Listing = {
-      ...draft,
-      id: Date.now(),
-      location: "Palo Alto, CA",
-      seller: "You",
-      badge: "Just listed",
-    };
+  async function addListing(draft: ListingDraft) {
+    const listing = await saveListing(draft);
     setListings((current) => [listing, ...current]);
     setActiveCategory("All categories");
     setSearch("");
     setShowSavedOnly(false);
+    return listing;
   }
 
   function resetFilters() {
@@ -90,7 +133,12 @@ export function useMarketplace() {
     savedIds,
     showSavedOnly,
     sortOrder,
+    viewMode,
     visibleListings,
+    isLoading,
+    errorMessage,
+    refreshListings,
+    setViewMode,
     setSearch,
     selectCategory,
     toggleSaved,

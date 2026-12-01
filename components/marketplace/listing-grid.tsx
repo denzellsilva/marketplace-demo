@@ -2,6 +2,9 @@ import {
   ArrowDownUp,
   ChevronDown,
   Heart,
+  LayoutGrid,
+  List,
+  LoaderCircle,
   MapPin,
   Search,
   SlidersHorizontal,
@@ -10,17 +13,21 @@ import {
 import type { ReactNode } from "react";
 import { ListingCard } from "@/components/marketplace/listing-card";
 import { Button } from "@/components/ui/button";
-import type { Listing, SortOrder } from "@/lib/marketplace/types";
+import type { Listing, SortOrder, ViewMode } from "@/lib/marketplace/types";
 
 type ListingGridProps = {
   listings: Listing[];
-  savedIds: number[];
+  savedIds: string[];
   title: string;
   showSavedOnly: boolean;
   sortOrder: SortOrder;
+  viewMode: ViewMode;
+  isLoading: boolean;
+  errorMessage: string;
   onSort: () => void;
-  onSave: (id: number) => void;
-  onOpen: (listing: Listing) => void;
+  onViewMode: (viewMode: ViewMode) => void;
+  onRetry: () => void;
+  onSave: (id: string) => void;
   onResetFilters: () => void;
   children?: ReactNode;
 };
@@ -31,9 +38,13 @@ export function ListingGrid({
   title,
   showSavedOnly,
   sortOrder,
+  viewMode,
+  isLoading,
+  errorMessage,
   onSort,
+  onViewMode,
+  onRetry,
   onSave,
-  onOpen,
   onResetFilters,
   children,
 }: ListingGridProps) {
@@ -74,21 +85,75 @@ export function ListingGrid({
           </span>
           <span>{listings.length} listings picked for you</span>
         </div>
-        <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#7e8992]">
-          <SlidersHorizontal className="size-3.5" />
-          Browse locally
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="hidden items-center gap-1.5 text-[12px] font-medium text-[#7e8992] sm:inline-flex">
+            <SlidersHorizontal className="size-3.5" />
+            Browse locally
+          </span>
+          <div className="flex rounded-lg border border-[#d6dde1] bg-white/75 p-0.5">
+            <button
+              className={`grid size-7 place-items-center rounded-md ${
+                viewMode === "grid"
+                  ? "bg-[#dceaf6] text-[#1679c9]"
+                  : "text-[#7e8992]"
+              }`}
+              onClick={() => onViewMode("grid")}
+              aria-label="Grid view"
+              aria-pressed={viewMode === "grid"}
+            >
+              <LayoutGrid className="size-4" />
+            </button>
+            <button
+              className={`grid size-7 place-items-center rounded-md ${
+                viewMode === "list"
+                  ? "bg-[#dceaf6] text-[#1679c9]"
+                  : "text-[#7e8992]"
+              }`}
+              onClick={() => onViewMode("list")}
+              aria-label="List view"
+              aria-pressed={viewMode === "list"}
+            >
+              <List className="size-4" />
+            </button>
+          </div>
+        </div>
       </div>
 
-      {listings.length > 0 ? (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9 lg:grid-cols-4 xl:grid-cols-5 xl:gap-x-6">
+      {errorMessage ? (
+        <div
+          className="rounded-2xl border border-[#edc6c6] bg-[#fff6f5] p-5 text-[13px] text-[#a33c3c]"
+          role="alert"
+        >
+          <p className="font-semibold">We couldn’t load Marketplace.</p>
+          <p className="mt-1">{errorMessage}</p>
+          <Button
+            variant="outline"
+            className="mt-3 h-9 rounded-full bg-white px-4 text-[12px]"
+            onClick={onRetry}
+          >
+            Try again
+          </Button>
+        </div>
+      ) : isLoading ? (
+        <div className="flex min-h-[250px] items-center justify-center gap-2 text-[13px] text-[#78838c]">
+          <LoaderCircle className="size-4 animate-spin" />
+          Loading listings…
+        </div>
+      ) : listings.length > 0 ? (
+        <div
+          className={
+            viewMode === "grid"
+              ? "grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9 lg:grid-cols-4 xl:grid-cols-5 xl:gap-x-6"
+              : "flex flex-col gap-3"
+          }
+        >
           {listings.map((listing) => (
             <ListingCard
               key={listing.id}
               listing={listing}
               saved={savedIds.includes(listing.id)}
+              viewMode={viewMode}
               onSave={onSave}
-              onOpen={onOpen}
             />
           ))}
         </div>
