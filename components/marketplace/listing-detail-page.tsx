@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
-  Check,
   LoaderCircle,
   Mail,
   MapPin,
   MessageCircle,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/marketplace/format";
 import { fetchListing } from "@/lib/marketplace/service";
@@ -22,8 +22,7 @@ export function ListingDetailPage({ id }: { id: string }) {
   const [buyerEmail, setBuyerEmail] = useState("");
   const [message, setMessage] = useState("");
   const [isSending, setIsSending] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [noticeIsError, setNoticeIsError] = useState(false);
+  const [messageError, setMessageError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -54,8 +53,7 @@ export function ListingDetailPage({ id }: { id: string }) {
     if (!listing) return;
 
     setIsSending(true);
-    setNotice("");
-    setNoticeIsError(false);
+    setMessageError("");
     try {
       const response = await fetch("/api/messages", {
         method: "POST",
@@ -72,17 +70,17 @@ export function ListingDetailPage({ id }: { id: string }) {
       };
 
       if (!response.ok) {
-        setNotice(result.message || "Could not send your message.");
-        setNoticeIsError(true);
+        setMessageError(result.message || "Could not send your message.");
         return;
       }
 
-      setNotice(result.message || "Your message was sent to the seller.");
+      toast.success("Message sent", {
+        description: result.message || "Your message was sent to the seller.",
+      });
       setBuyerEmail("");
       setMessage("");
     } catch {
-      setNotice("The message service could not be reached. Please try again.");
-      setNoticeIsError(true);
+      setMessageError("The message service could not be reached. Please try again.");
     } finally {
       setIsSending(false);
     }
@@ -220,17 +218,12 @@ export function ListingDetailPage({ id }: { id: string }) {
                     </>
                   )}
                 </Button>
-                {notice && (
+                {messageError && (
                   <p
-                    role={noticeIsError ? "alert" : "status"}
-                    className={`mt-3 text-center text-[12px] ${
-                      noticeIsError ? "text-[#a33c3c]" : "text-[#4d805f]"
-                    }`}
+                    role="alert"
+                    className="mt-3 text-center text-[12px] text-[#a33c3c]"
                   >
-                    {!noticeIsError && (
-                      <Check className="mr-1 inline size-3.5" />
-                    )}
-                    {notice}
+                    {messageError}
                   </p>
                 )}
               </form>
