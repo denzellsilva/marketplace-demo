@@ -18,6 +18,10 @@ A local marketplace built with Next.js, Tailwind CSS, shadcn-style UI components
 
 The listing feed, category/search filters, grid/list layout, detail route, and create-listing form use Supabase. Listing photos are validated and uploaded by the server to the `listing-images` bucket. Messages are stored server-side and emailed to the seller via Resend with the listing image and a link to its detail page.
 
+## Seed listings
+
+Start the app in development and open `http://localhost:3000/seed` or send a `POST` request to `/seed` to insert sample listings. The route is disabled when `NODE_ENV` is `production`. Seed records use stable IDs, so rerunning the request skips existing seed rows and does not modify or delete them.
+
 ## Data access notes
 
 - Listing email addresses are readable by anyone because the public listing detail page displays seller contact information.
